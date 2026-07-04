@@ -82,7 +82,9 @@ export function Card3D({
           
           <div data-ev-id="ev_2dbef0465a" className="text-center p-8">
             <div data-ev-id="ev_9a02c8cc7b" className="text-8xl mb-4">🃏</div>
-            <div data-ev-id="ev_94a5db1428" className="text-white/90 text-xl font-bold">לחץ להפוך</div>
+            <div data-ev-id="ev_94a5db1428" className="text-white/90 text-xl font-bold">
+              {word ? 'לחץ להפוך' : 'נגמרו המילים!'}
+            </div>
           </div>
           
           {/* Decorative pattern */}

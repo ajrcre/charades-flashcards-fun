@@ -11,12 +11,18 @@ import { WordEditor } from '@/components/WordEditor';
 import { WelcomeScreen } from '@/components/WelcomeScreen';
 import { Play, Settings, ArrowRight } from 'lucide-react';
 
+// Persists across remounts of Index within the same page load, so returning
+// to "/" after starting a game (or exiting one) goes straight to settings
+// instead of showing the welcome splash again.
+let hasSeenWelcome = false;
+
 export default function Index() {
   const navigate = useNavigate();
   const {
     settings,
     setDifficulty,
-    setCategories,
+    toggleCategory,
+    selectAllCategories,
     setTimerSeconds,
     setCardsPerTurn,
     setRounds,
@@ -27,11 +33,17 @@ export default function Index() {
     allWords,
     addWord,
     removeWord,
+    updateWord,
     availableWordsCount
   } = useGame();
 
   const [showWordEditor, setShowWordEditor] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcomeState] = useState(!hasSeenWelcome);
+
+  const setShowWelcome = (value: boolean) => {
+    if (!value) hasSeenWelcome = true;
+    setShowWelcomeState(value);
+  };
 
   const handleStartGame = () => {
     if (availableWordsCount < 5) {
@@ -71,7 +83,8 @@ export default function Index() {
 
           <CategorySelector
             selected={settings.categories}
-            onChange={setCategories} />
+            onToggle={toggleCategory}
+            onSelectAll={selectAllCategories} />
 
 
           <TimerSelector
@@ -128,6 +141,7 @@ export default function Index() {
         words={allWords}
         onAddWord={addWord}
         onRemoveWord={removeWord}
+        onUpdateWord={updateWord}
         onClose={() => setShowWordEditor(false)} />
 
       }

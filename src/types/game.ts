@@ -67,6 +67,12 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
   adults: 'מבוגרים',
 };
 
+export const DIFFICULTY_SHORT_LABELS: Record<Difficulty, string> = {
+  kids: 'קטנים',
+  children: 'ילדים',
+  adults: 'מבוגרים',
+};
+
 export const TIMER_OPTIONS = [
   { value: 30, label: '30 שניות' },
   { value: 60, label: 'דקה' },

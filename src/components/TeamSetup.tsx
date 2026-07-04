@@ -4,17 +4,13 @@ import { useState } from 'react';
 
 interface TeamSetupProps {
   teams: Team[];
-  onAddTeam: (name: string) => void;
+  onAddTeam: () => void;
   onRemoveTeam: (id: string) => void;
   onUpdateName: (id: string, name: string) => void;
 }
 
 export function TeamSetup({ teams, onAddTeam, onRemoveTeam, onUpdateName }: TeamSetupProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
-
-  const handleAddTeam = () => {
-    onAddTeam(`קבוצה ${teams.length + 1}`);
-  };
 
   return (
     <div data-ev-id="ev_d67709425a" className="flex flex-col gap-3">
@@ -66,7 +62,7 @@ export function TeamSetup({ teams, onAddTeam, onRemoveTeam, onUpdateName }: Team
       
       {teams.length < 4 &&
       <button data-ev-id="ev_ea4063a313"
-      onClick={handleAddTeam}
+      onClick={onAddTeam}
       className="flex items-center justify-center gap-2 p-3 border-2 border-dashed border-gray-300 rounded-xl text-gray-500 hover:border-primary hover:text-primary transition-colors">
 
           <Plus className="w-5 h-5" />

@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { Word, CategoryId, Difficulty, DIFFICULTY_LABELS } from '@/types/game';
+import { Word, CategoryId, Difficulty, DIFFICULTY_LABELS, DIFFICULTY_SHORT_LABELS } from '@/types/game';
 import { CATEGORIES } from '@/data/words';
-import { Trash2, Plus, Search, X, Filter } from 'lucide-react';
+import { Trash2, Plus, Search, X, Filter, Pencil } from 'lucide-react';
 
 interface WordEditorProps {
   words: Word[];
   onAddWord: (word: Omit<Word, 'id'>) => void;
   onRemoveWord: (id: string) => void;
+  onUpdateWord: (id: string, updates: Partial<Word>) => void;
   onClose: () => void;
 }
 
-export function WordEditor({ words, onAddWord, onRemoveWord, onClose }: WordEditorProps) {
+export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClose }: WordEditorProps) {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState<CategoryId | 'all'>('all');
   const [filterDifficulty, setFilterDifficulty] = useState<Difficulty | 'all'>('all');
   const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [newWord, setNewWord] = useState('');
   const [newCategory, setNewCategory] = useState<CategoryId>('animals');
   const [newDifficulty, setNewDifficulty] = useState<Difficulty>('children');
@@ -27,19 +29,49 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onClose }: WordEdit
     return true;
   });
 
-  const handleAddWord = () => {
+  const startAdd = () => {
+    setEditingId(null);
+    setNewWord('');
+    setNewCategory('animals');
+    setNewDifficulty('children');
+    setNewIllustration('');
+    setIsAdding(true);
+  };
+
+  const startEdit = (word: Word) => {
+    setEditingId(word.id);
+    setNewWord(word.text);
+    setNewCategory(word.category);
+    setNewDifficulty(word.difficulty);
+    setNewIllustration(word.illustration || '');
+    setIsAdding(true);
+  };
+
+  const handleCancel = () => {
+    setIsAdding(false);
+    setEditingId(null);
+  };
+
+  const handleSaveWord = () => {
     if (!newWord.trim()) return;
 
-    onAddWord({
+    const wordData = {
       text: newWord.trim(),
       category: newCategory,
       difficulty: newDifficulty,
       illustration: newDifficulty === 'kids' ? newIllustration || undefined : undefined
-    });
+    };
+
+    if (editingId) {
+      onUpdateWord(editingId, wordData);
+    } else {
+      onAddWord(wordData);
+    }
 
     setNewWord('');
     setNewIllustration('');
     setIsAdding(false);
+    setEditingId(null);
   };
 
   return (
@@ -113,8 +145,14 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onClose }: WordEdit
                   <span data-ev-id="ev_fea8544a75" className="text-xl">{word.illustration || category?.icon}</span>
                   <span data-ev-id="ev_210ac7ee6e" className="flex-1 font-medium text-gray-700">{word.text}</span>
                   <span data-ev-id="ev_c8bd46155c" className="text-xs text-gray-400 bg-gray-200 px-2 py-1 rounded">
-                    {DIFFICULTY_LABELS[word.difficulty].split(' ')[0]}
+                    {DIFFICULTY_SHORT_LABELS[word.difficulty]}
                   </span>
+                  <button data-ev-id="ev_b7c3e19a02"
+                  onClick={() => startEdit(word)}
+                  className="p-2 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg">
+
+                    <Pencil className="w-4 h-4" />
+                  </button>
                   <button data-ev-id="ev_a323e26e8e"
                   onClick={() => onRemoveWord(word.id)}
                   className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
@@ -179,24 +217,24 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onClose }: WordEdit
           }
             <div data-ev-id="ev_568899a548" className="flex flex-row gap-2">
               <button data-ev-id="ev_11c2e45d1a"
-            onClick={() => setIsAdding(false)}
+            onClick={handleCancel}
             className="flex-1 py-3 border-2 border-gray-300 rounded-xl font-medium text-gray-600">
 
                 ביטול
               </button>
               <button data-ev-id="ev_f86ea6603f"
-            onClick={handleAddWord}
+            onClick={handleSaveWord}
             disabled={!newWord.trim()}
             className="flex-1 py-3 bg-primary text-white rounded-xl font-medium disabled:opacity-50">
 
-                הוסף
+                {editingId ? 'שמור שינויים' : 'הוסף'}
               </button>
             </div>
           </div> :
 
         <div data-ev-id="ev_8c05848fb2" className="p-4 border-t">
             <button data-ev-id="ev_0cb4d56531"
-          onClick={() => setIsAdding(true)}
+          onClick={startAdd}
           className="w-full py-3 bg-primary text-white rounded-xl font-medium flex items-center justify-center gap-2">
 
               <Plus className="w-5 h-5" />

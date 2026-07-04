@@ -1,18 +1,19 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { GameSettings, GameState, Team, Word, CategoryId, Difficulty, TEAM_COLORS } from '@/types/game';
-import { getFilteredWords, getRandomWord, ALL_WORDS } from '@/data/words';
+import { getFilteredWords, getRandomWord, ALL_WORDS, CATEGORIES } from '@/data/words';
 
 interface GameContextType {
   // Settings
   settings: GameSettings;
   setDifficulty: (difficulty: Difficulty) => void;
   refreshCard: (newDifficulty: Difficulty) => void;
-  setCategories: (categories: CategoryId[]) => void;
+  toggleCategory: (category: CategoryId) => void;
+  selectAllCategories: () => void;
   setTimerSeconds: (seconds: number | null) => void;
   setCardsPerTurn: (cards: number | null) => void;
   setRounds: (rounds: number | null) => void;
   setTeams: (teams: Team[]) => void;
-  addTeam: (name: string) => void;
+  addTeam: () => void;
   removeTeam: (id: string) => void;
   updateTeamName: (id: string, name: string) => void;
   
@@ -54,7 +55,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // Settings state
   const [settings, setSettings] = useState<GameSettings>({
     difficulty: 'children',
-    categories: ['animals', 'professions', 'sports', 'food', 'actions', 'places', 'objects'],
+    categories: ['animals', 'professions', 'sports', 'food', 'movies', 'actions', 'places', 'objects'],
     timerSeconds: 60,
     cardsPerTurn: null,
     rounds: 3,
@@ -95,8 +96,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setGameState(s => ({ ...s, currentWord: newWord, isCardFlipped: false }));
   }, [allWords, settings.categories, gameState.usedWordIds]);
 
-  const setCategories = useCallback((categories: CategoryId[]) => {
-    setSettings(s => ({ ...s, categories }));
+  const toggleCategory = useCallback((category: CategoryId) => {
+    setSettings(s => {
+      if (s.categories.includes(category)) {
+        // Don't allow deselecting the last category
+        if (s.categories.length <= 1) return s;
+        return { ...s, categories: s.categories.filter(c => c !== category) };
+      }
+      return { ...s, categories: [...s.categories, category] };
+    });
+  }, []);
+
+  const selectAllCategories = useCallback(() => {
+    setSettings(s => ({ ...s, categories: CATEGORIES.map(c => c.id) }));
   }, []);
 
   const setTimerSeconds = useCallback((timerSeconds: number | null) => {
@@ -115,12 +127,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setSettings(s => ({ ...s, teams }));
   }, []);
 
-  const addTeam = useCallback((name: string) => {
+  const addTeam = useCallback(() => {
     setSettings(s => {
       if (s.teams.length >= 4) return s;
       const newTeam: Team = {
-        id: `team-${Date.now()}`,
-        name,
+        id: `team-${Date.now()}-${s.teams.length}`,
+        name: `קבוצה ${s.teams.length + 1}`,
         score: 0,
         color: TEAM_COLORS[s.teams.length % TEAM_COLORS.length],
       };
@@ -294,7 +306,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setCustomWords(words =>
         words.map(w => w.id === id ? { ...w, ...updates } : w)
       );
+      return;
     }
+    // Built-in word: soft-delete the original and add an edited copy as a custom word
+    const original = ALL_WORDS.find(w => w.id === id);
+    if (!original) return;
+    setDeletedWordIds(ids => new Set([...ids, id]));
+    setCustomWords(words => [...words, { ...original, ...updates, id: `custom-${Date.now()}` }]);
   }, []);
 
   // Computed values
@@ -311,7 +329,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         settings,
         setDifficulty,
         refreshCard,
-        setCategories,
+        toggleCategory,
+        selectAllCategories,
         setTimerSeconds,
         setCardsPerTurn,
         setRounds,

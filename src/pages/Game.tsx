@@ -7,7 +7,7 @@ import { Card3D } from '@/components/Card3D';
 import { TransitionCard } from '@/components/TransitionCard';
 import { TeamScores } from '@/components/TeamScores';
 import { ActionButtons } from '@/components/ActionButtons';
-import { Difficulty } from '@/types/game';
+import { Difficulty, DIFFICULTY_SHORT_LABELS } from '@/types/game';
 import { Home, ArrowLeft, Baby, User, Users, Trophy } from 'lucide-react';
 
 export default function Game() {
@@ -43,7 +43,7 @@ export default function Game() {
     isRunning,
     isLow,
     start,
-    restart
+    reset
   } = useTimer({
     initialSeconds: settings.timerSeconds || 60,
     onTimeUp: handleTimeUp,
@@ -143,6 +143,11 @@ export default function Game() {
     }
   };
 
+  const handleWordsExhausted = () => {
+    endGame();
+    navigate('/results');
+  };
+
   const showIllustration = settings.difficulty === 'kids';
 
   return (
@@ -158,7 +163,7 @@ export default function Game() {
           totalRounds={settings.rounds}
           isNewRound={gameState.turnsPlayedThisRound + 1 >= settings.teams.length}
           onContinue={() => {
-            restart(settings.timerSeconds || 60);
+            reset(settings.timerSeconds || 60);
             confirmTransition();
           }}
         /> :
@@ -198,10 +203,24 @@ export default function Game() {
             </button>
           </div> :
 
+        gameState.currentWord ?
         <div data-ev-id="ev_5c6e5e30c8" className="text-center">
             <div data-ev-id="ev_0d39ce89ab" className="text-xl text-gray-500 animate-pulse">
               לחץ על הקלף כדי להפוך
             </div>
+          </div> :
+
+        <div data-ev-id="ev_a1b2c3d4e5" className="flex flex-col gap-3 items-center">
+            <div className="text-lg text-gray-600 font-medium">
+              נגמרו המילים בקטגוריות ורמת הקושי שנבחרו 🎉
+            </div>
+            <button
+          onClick={handleWordsExhausted}
+          className="w-full max-w-md mx-auto py-3 bg-primary hover:bg-purple-700 text-white font-bold text-lg rounded-2xl transition-colors flex items-center justify-center gap-2 shadow-lg">
+
+              <Trophy className="w-6 h-6" />
+              <span>לסיום המשחק ולתוצאות</span>
+            </button>
           </div>
         }
       </div>
@@ -213,7 +232,6 @@ export default function Game() {
           {(["kids", "children", "adults"] as Difficulty[]).map((diff) => {
             const isSelected = settings.difficulty === diff;
             const Icon = diff === 'kids' ? Baby : diff === 'children' ? User : Users;
-            const labels = { kids: 'קטנים', children: 'ילדים', adults: 'מבוגרים' };
 
             return (
               <button data-ev-id="ev_91fe0d841b"
@@ -233,7 +251,7 @@ export default function Game() {
               }>
 
                 <Icon className="w-4 h-4" />
-                <span data-ev-id="ev_9f7f1456b3" className="text-sm font-medium">{labels[diff]}</span>
+                <span data-ev-id="ev_9f7f1456b3" className="text-sm font-medium">{DIFFICULTY_SHORT_LABELS[diff]}</span>
               </button>);
 
           })}

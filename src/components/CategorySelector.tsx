@@ -4,33 +4,19 @@ import { Shuffle } from 'lucide-react';
 
 interface CategorySelectorProps {
   selected: CategoryId[];
-  onChange: (categories: CategoryId[]) => void;
+  onToggle: (category: CategoryId) => void;
+  onSelectAll: () => void;
 }
 
-export function CategorySelector({ selected, onChange }: CategorySelectorProps) {
+export function CategorySelector({ selected, onToggle, onSelectAll }: CategorySelectorProps) {
   const allSelected = selected.length === CATEGORIES.length;
-
-  const toggleCategory = (id: CategoryId) => {
-    if (selected.includes(id)) {
-      // Don't allow deselecting last category
-      if (selected.length > 1) {
-        onChange(selected.filter((c) => c !== id));
-      }
-    } else {
-      onChange([...selected, id]);
-    }
-  };
-
-  const selectAll = () => {
-    onChange(CATEGORIES.map((c) => c.id));
-  };
 
   return (
     <div data-ev-id="ev_3327b5728a" className="flex flex-col gap-3">
       <div data-ev-id="ev_a8e32ddc9a" className="flex items-center justify-between">
         <h3 data-ev-id="ev_3afde0451b" className="text-lg font-bold text-gray-700">קטגוריות</h3>
         <button data-ev-id="ev_2c108ee576"
-        onClick={selectAll}
+        onClick={onSelectAll}
         className={`px-4 py-2 rounded-full text-sm font-medium flex items-center gap-2 transition-all ${
         allSelected ?
         'bg-primary text-white' :
@@ -48,7 +34,7 @@ export function CategorySelector({ selected, onChange }: CategorySelectorProps) 
           return (
             <button data-ev-id="ev_89a3b01b8b"
             key={category.id}
-            onClick={() => toggleCategory(category.id)}
+            onClick={() => onToggle(category.id)}
             className={`p-3 rounded-xl border-2 transition-all flex items-center gap-3 ${
             isSelected ?
             'border-primary bg-primary/10' :
