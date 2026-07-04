@@ -1,0 +1,37 @@
+{
+  "summary": "בניית אפליקציית קלפים למשחקי מילים",
+  "todos": [
+    {
+      "id": 1,
+      "description": "תשתית: נתונים, טיפוסים, הוקים וקונטקסט",
+      "files": [],
+      "status": "complete"
+    },
+    {
+      "id": 2,
+      "description": "קומפוננטות: קלף 3D, טיימר, ניקוד",
+      "files": [],
+      "status": "complete"
+    },
+    {
+      "id": 3,
+      "description": "קומפוננטות: בחירת קטגוריות, קבוצות, הגדרות",
+      "files": [],
+      "status": "complete"
+    },
+    {
+      "id": 4,
+      "description": "דפים: בית, משחק, תוצאות, עריכת מילים",
+      "files": [],
+      "status": "complete"
+    },
+    {
+      "id": 5,
+      "description": "עיצוב, אנימציות וצלילים",
+      "files": [],
+      "status": "complete"
+    }
+  ],
+  "createdAt": "2026-06-19T16:47:38.440Z",
+  "updatedAt": "2026-06-19T16:53:25.572Z"
+}
