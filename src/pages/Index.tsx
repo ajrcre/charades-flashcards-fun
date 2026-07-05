@@ -112,6 +112,12 @@ export default function Index() {
             onAddCategory={addCategory}
             onCategoryAdded={handleCategoryAdded} />
 
+          {!dataLoading && visibleCategories.length === 0 && (
+            <p className="text-center text-gray-400 text-sm -mt-4">
+              אין עדיין קטגוריות עם מילים — הוסיפו קטגוריה למטה כדי להתחיל
+            </p>
+          )}
+
 
           <TimerSelector
             selected={settings.timerSeconds}
