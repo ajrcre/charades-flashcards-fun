@@ -228,7 +228,7 @@ export default defineConfig(() => {
 			},
 		},
 		optimizeDeps: {
-			include: ['react', 'react-dom', 'react-router', '@supabase/supabase-js', 'lucide-react'],
+			include: ['react', 'react-dom', 'react-router', 'lucide-react'],
 		},
 		resolve: {
 			alias: {
