@@ -1,26 +1,45 @@
-import { useState } from 'react';
-import { Word, CategoryId, Difficulty, DIFFICULTY_LABELS, DIFFICULTY_SHORT_LABELS } from '@/types/game';
-import { FALLBACK_CATEGORIES as CATEGORIES } from '@/data/fallbackWords';
-import { Trash2, Plus, Search, X, Filter, Pencil } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Word, Category, CategoryId, Difficulty, DIFFICULTY_LABELS, DIFFICULTY_SHORT_LABELS } from '@/types/game';
+import { Trash2, Plus, Search, X, Filter, Pencil, Loader2 } from 'lucide-react';
 
 interface WordEditorProps {
   words: Word[];
-  onAddWord: (word: Omit<Word, 'id'>) => void;
-  onRemoveWord: (id: string) => void;
-  onUpdateWord: (id: string, updates: Partial<Word>) => void;
+  categories: Category[];
+  initialAddCategory?: string;
+  onAddWord: (word: Omit<Word, 'id'>) => Promise<Word>;
+  onRemoveWord: (id: string) => Promise<void>;
+  onUpdateWord: (id: string, updates: Partial<Word>) => Promise<void>;
   onClose: () => void;
 }
 
-export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClose }: WordEditorProps) {
+export function WordEditor({ words, categories, initialAddCategory, onAddWord, onRemoveWord, onUpdateWord, onClose }: WordEditorProps) {
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState<CategoryId | 'all'>('all');
   const [filterDifficulty, setFilterDifficulty] = useState<Difficulty | 'all'>('all');
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newWord, setNewWord] = useState('');
-  const [newCategory, setNewCategory] = useState<CategoryId>('animals');
+  const [newCategory, setNewCategory] = useState<CategoryId>(categories[0]?.id ?? '');
   const [newDifficulty, setNewDifficulty] = useState<Difficulty>('children');
   const [newIllustration, setNewIllustration] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // When opened right after creating a category (see Index.tsx), jump
+  // straight into "add a word to this category".
+  useEffect(() => {
+    if (initialAddCategory) {
+      setEditingId(null);
+      setNewWord('');
+      setNewCategory(initialAddCategory);
+      setNewDifficulty('children');
+      setNewIllustration('');
+      setIsAdding(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const filteredWords = words.filter((word) => {
     if (search && !word.text.includes(search)) return false;
@@ -32,9 +51,10 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
   const startAdd = () => {
     setEditingId(null);
     setNewWord('');
-    setNewCategory('animals');
+    setNewCategory(categories[0]?.id ?? '');
     setNewDifficulty('children');
     setNewIllustration('');
+    setSaveError(null);
     setIsAdding(true);
   };
 
@@ -44,15 +64,17 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
     setNewCategory(word.category);
     setNewDifficulty(word.difficulty);
     setNewIllustration(word.illustration || '');
+    setSaveError(null);
     setIsAdding(true);
   };
 
   const handleCancel = () => {
     setIsAdding(false);
     setEditingId(null);
+    setSaveError(null);
   };
 
-  const handleSaveWord = () => {
+  const handleSaveWord = async () => {
     if (!newWord.trim()) return;
 
     const wordData = {
@@ -62,16 +84,35 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
       illustration: newDifficulty === 'kids' ? newIllustration || undefined : undefined
     };
 
-    if (editingId) {
-      onUpdateWord(editingId, wordData);
-    } else {
-      onAddWord(wordData);
+    setIsSaving(true);
+    setSaveError(null);
+    try {
+      if (editingId) {
+        await onUpdateWord(editingId, wordData);
+      } else {
+        await onAddWord(wordData);
+      }
+      setNewWord('');
+      setNewIllustration('');
+      setIsAdding(false);
+      setEditingId(null);
+    } catch {
+      setSaveError('שמירת המילה נכשלה, נסו שוב');
+    } finally {
+      setIsSaving(false);
     }
+  };
 
-    setNewWord('');
-    setNewIllustration('');
-    setIsAdding(false);
-    setEditingId(null);
+  const handleRemoveWord = async (id: string) => {
+    setDeletingId(id);
+    setDeleteError(null);
+    try {
+      await onRemoveWord(id);
+    } catch {
+      setDeleteError('מחיקת המילה נכשלה, נסו שוב');
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -87,7 +128,7 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             <X className="w-6 h-6" />
           </button>
         </div>
-        
+
         {/* Search & Filters */}
         <div data-ev-id="ev_1834a9044b" className="p-4 border-b flex flex-col gap-3">
           <div data-ev-id="ev_b89c33ce18" className="relative">
@@ -100,7 +141,7 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             className="w-full pr-10 pl-4 py-3 border-2 border-gray-200 rounded-xl text-right" />
 
           </div>
-          
+
           <div data-ev-id="ev_0898a1bd48" className="flex flex-row gap-2 overflow-x-auto pb-1">
             <div data-ev-id="ev_5f6cf19f83" className="flex items-center gap-1 shrink-0">
               <Filter className="w-4 h-4 text-gray-400" />
@@ -111,7 +152,7 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             className="px-3 py-2 border rounded-lg text-sm bg-white">
 
               <option data-ev-id="ev_e732f1ee88" value="all">כל הקטגוריות</option>
-              {CATEGORIES.map((cat) =>
+              {categories.map((cat) =>
               <option data-ev-id="ev_57b29e6cd2" key={cat.id} value={cat.id}>
                   {cat.icon} {cat.name}
                 </option>
@@ -131,12 +172,14 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             </select>
           </div>
         </div>
-        
+
         {/* Word List */}
         <div data-ev-id="ev_6b8ab353fb" className="flex-1 overflow-y-auto p-4">
+          {deleteError && <div className="mb-2 text-sm text-red-500 text-center">{deleteError}</div>}
           <div data-ev-id="ev_ce32159486" className="flex flex-col gap-2">
             {filteredWords.map((word) => {
-              const category = CATEGORIES.find((c) => c.id === word.category);
+              const category = categories.find((c) => c.id === word.category);
+              const isDeleting = deletingId === word.id;
               return (
                 <div data-ev-id="ev_534e6d428b"
                 key={word.id}
@@ -149,20 +192,22 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
                   </span>
                   <button data-ev-id="ev_b7c3e19a02"
                   onClick={() => startEdit(word)}
-                  className="p-2 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg">
+                  disabled={isDeleting}
+                  className="p-2 text-gray-400 hover:text-primary hover:bg-primary/10 rounded-lg disabled:opacity-50">
 
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button data-ev-id="ev_a323e26e8e"
-                  onClick={() => onRemoveWord(word.id)}
-                  className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg">
+                  onClick={() => handleRemoveWord(word.id)}
+                  disabled={isDeleting}
+                  className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50">
 
-                    <Trash2 className="w-4 h-4" />
+                    {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                   </button>
                 </div>);
 
             })}
-            
+
             {filteredWords.length === 0 &&
             <div data-ev-id="ev_420ae8a010" className="text-center py-8 text-gray-400">
                 לא נמצאו מילים
@@ -170,7 +215,7 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             }
           </div>
         </div>
-        
+
         {/* Add Word Form */}
         {isAdding ?
         <div data-ev-id="ev_f40caf6b77" className="p-4 border-t bg-gray-50 flex flex-col gap-3">
@@ -185,10 +230,10 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
             <div data-ev-id="ev_cd041c1658" className="flex flex-row gap-2">
               <select data-ev-id="ev_db402940e3"
             value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value as CategoryId)}
+            onChange={(e) => setNewCategory(e.target.value)}
             className="flex-1 px-3 py-2 border rounded-lg bg-white">
 
-                {CATEGORIES.map((cat) =>
+                {categories.map((cat) =>
               <option data-ev-id="ev_e7e64b64cc" key={cat.id} value={cat.id}>
                     {cat.icon} {cat.name}
                   </option>
@@ -215,19 +260,22 @@ export function WordEditor({ words, onAddWord, onRemoveWord, onUpdateWord, onClo
           className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-right" />
 
           }
+            {saveError && <div className="text-sm text-red-500 text-center">{saveError}</div>}
             <div data-ev-id="ev_568899a548" className="flex flex-row gap-2">
               <button data-ev-id="ev_11c2e45d1a"
             onClick={handleCancel}
-            className="flex-1 py-3 border-2 border-gray-300 rounded-xl font-medium text-gray-600">
+            disabled={isSaving}
+            className="flex-1 py-3 border-2 border-gray-300 rounded-xl font-medium text-gray-600 disabled:opacity-50">
 
                 ביטול
               </button>
               <button data-ev-id="ev_f86ea6603f"
             onClick={handleSaveWord}
-            disabled={!newWord.trim()}
-            className="flex-1 py-3 bg-primary text-white rounded-xl font-medium disabled:opacity-50">
+            disabled={!newWord.trim() || isSaving}
+            className="flex-1 py-3 bg-primary text-white rounded-xl font-medium disabled:opacity-50 flex items-center justify-center gap-2">
 
-                {editingId ? 'שמור שינויים' : 'הוסף'}
+                {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSaving ? 'שומר...' : editingId ? 'שמור שינויים' : 'הוסף'}
               </button>
             </div>
           </div> :

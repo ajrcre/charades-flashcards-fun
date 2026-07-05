@@ -1,7 +1,16 @@
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { GameSettings, GameState, Team, Word, CategoryId, Difficulty, TEAM_COLORS } from '@/types/game';
+import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from 'react';
+import { GameSettings, GameState, Team, Word, Category, CategoryId, Difficulty, TEAM_COLORS } from '@/types/game';
 import { getRandomWord } from '@/lib/wordSelection';
-import { FALLBACK_CATEGORIES as CATEGORIES, FALLBACK_WORDS as ALL_WORDS } from '@/data/fallbackWords';
+import { FALLBACK_CATEGORIES, FALLBACK_WORDS } from '@/data/fallbackWords';
+import { supabase } from '@/integrations/supabase/client';
+import {
+  fetchCategories,
+  fetchWords,
+  insertWord,
+  updateWordRow,
+  deleteWordRow,
+  insertCategory,
+} from '@/integrations/supabase/words';
 
 interface GameContextType {
   // Settings
@@ -17,7 +26,7 @@ interface GameContextType {
   addTeam: () => void;
   removeTeam: (id: string) => void;
   updateTeamName: (id: string, name: string) => void;
-  
+
   // Game State
   gameState: GameState;
   startGame: () => void;
@@ -27,13 +36,17 @@ interface GameContextType {
   nextTeam: () => boolean; // returns true if game ended
   confirmTransition: () => void;
   resetRound: () => void;
-  
-  // Word Management
+
+  // Word & Category Management
   allWords: Word[];
-  addWord: (word: Omit<Word, 'id'>) => void;
-  removeWord: (id: string) => void;
-  updateWord: (id: string, updates: Partial<Word>) => void;
-  
+  categories: Category[];
+  visibleCategories: Category[];
+  dataLoading: boolean;
+  addWord: (word: Omit<Word, 'id'>) => Promise<Word>;
+  removeWord: (id: string) => Promise<void>;
+  updateWord: (id: string, updates: Partial<Word>) => Promise<void>;
+  addCategory: (name: string, icon: string) => Promise<Category>;
+
   // Computed
   currentTeam: Team | null;
   availableWordsCount: number;
@@ -44,19 +57,56 @@ interface GameContextType {
 const GameContext = createContext<GameContextType | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  // Custom words storage
-  const [customWords, setCustomWords] = useState<Word[]>([]);
-  const [deletedWordIds, setDeletedWordIds] = useState<Set<string>>(new Set());
-  
-  const allWords = [
-    ...ALL_WORDS.filter(w => !deletedWordIds.has(w.id)),
-    ...customWords,
-  ];
+  const [words, setWords] = useState<Word[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [defaultsInitialized, setDefaultsInitialized] = useState(false);
+
+  // Fetch words + categories once on mount (or fall back to bundled data if
+  // Supabase isn't configured / the fetch fails).
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      if (!supabase) {
+        if (!cancelled) {
+          setCategories(FALLBACK_CATEGORIES);
+          setWords(FALLBACK_WORDS);
+          setDataLoading(false);
+        }
+        return;
+      }
+      try {
+        const [cats, ws] = await Promise.all([fetchCategories(), fetchWords()]);
+        if (!cancelled) {
+          setCategories(cats);
+          setWords(ws);
+        }
+      } catch (error) {
+        console.error('Failed to load words/categories from Supabase', error);
+        if (!cancelled) {
+          setCategories(FALLBACK_CATEGORIES);
+          setWords(FALLBACK_WORDS);
+        }
+      } finally {
+        if (!cancelled) setDataLoading(false);
+      }
+    }
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // A category only counts as "visible" (shown in the selector grid, counted
+  // by "select all") once at least one word references it.
+  const visibleCategories = categories.filter((c) => words.some((w) => w.category === c.id));
 
   // Settings state
   const [settings, setSettings] = useState<GameSettings>({
     difficulty: 'children',
-    categories: ['animals', 'professions', 'sports', 'food', 'movies', 'actions', 'places', 'objects'],
+    categories: [],
     timerSeconds: 60,
     cardsPerTurn: null,
     rounds: 3,
@@ -65,6 +115,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
       { id: 'team-2', name: 'קבוצה 2', score: 0, color: TEAM_COLORS[1] },
     ],
   });
+
+  // Default settings.categories to "all visible categories" once data has
+  // loaded (can't hardcode ids anymore now that they're DB-generated uuids).
+  useEffect(() => {
+    if (!dataLoading && !defaultsInitialized) {
+      setSettings((s) => ({ ...s, categories: visibleCategories.map((c) => c.id) }));
+      setDefaultsInitialized(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataLoading, defaultsInitialized]);
 
   // Game state
   const [gameState, setGameState] = useState<GameState>({
@@ -88,14 +148,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Refresh current card with new difficulty (call after changing difficulty)
   const refreshCard = useCallback((newDifficulty: Difficulty) => {
-    const availableWords = allWords.filter(
+    const availableWords = words.filter(
       (word) =>
         settings.categories.includes(word.category) &&
         word.difficulty === newDifficulty
     );
     const newWord = getRandomWord(availableWords, gameState.usedWordIds);
     setGameState(s => ({ ...s, currentWord: newWord, isCardFlipped: false }));
-  }, [allWords, settings.categories, gameState.usedWordIds]);
+  }, [words, settings.categories, gameState.usedWordIds]);
 
   const toggleCategory = useCallback((category: CategoryId) => {
     setSettings(s => {
@@ -109,8 +169,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const selectAllCategories = useCallback(() => {
-    setSettings(s => ({ ...s, categories: CATEGORIES.map(c => c.id) }));
-  }, []);
+    setSettings(s => ({ ...s, categories: visibleCategories.map(c => c.id) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleCategories]);
 
   const setTimerSeconds = useCallback((timerSeconds: number | null) => {
     setSettings(s => ({ ...s, timerSeconds }));
@@ -157,24 +218,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   // Get available words based on current settings
   const getAvailableWords = useCallback(() => {
-    return allWords.filter(
+    return words.filter(
       (word) =>
         settings.categories.includes(word.category) &&
         word.difficulty === settings.difficulty
     );
-  }, [allWords, settings.categories, settings.difficulty]);
+  }, [words, settings.categories, settings.difficulty]);
 
   // Game actions
   const startGame = useCallback(() => {
     const availableWords = getAvailableWords();
     const firstWord = getRandomWord(availableWords, new Set());
-    
+
     // Reset team scores
     setSettings(s => ({
       ...s,
       teams: s.teams.map(t => ({ ...t, score: 0 })),
     }));
-    
+
     setGameState({
       isPlaying: true,
       currentTeamIndex: 0,
@@ -200,16 +261,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const nextCard = useCallback((scored: boolean) => {
     const availableWords = getAvailableWords();
-    
+
     setGameState(s => {
       const newUsedIds = new Set(s.usedWordIds);
       if (s.currentWord) {
         newUsedIds.add(s.currentWord.id);
       }
-      
+
       const nextWord = getRandomWord(availableWords, newUsedIds);
       const newRoundScore = scored ? s.roundScore + 1 : s.roundScore;
-      
+
       return {
         ...s,
         usedWordIds: newUsedIds,
@@ -219,7 +280,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         cardsPlayedThisTurn: s.cardsPlayedThisTurn + 1,
       };
     });
-    
+
     if (scored) {
       setSettings(s => ({
         ...s,
@@ -232,18 +293,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const nextTeam = useCallback((): boolean => {
     const teamsCount = settings.teams.length;
-    
+
     // Calculate if game should end based on current state
     const newTurnsPlayed = gameState.turnsPlayedThisRound + 1;
     const isRoundComplete = newTurnsPlayed >= teamsCount;
     const newRound = isRoundComplete ? gameState.currentRound + 1 : gameState.currentRound;
     const shouldEndGame = settings.rounds !== null && isRoundComplete && newRound > settings.rounds;
-    
+
     if (shouldEndGame) {
       setGameState(s => ({ ...s, isPlaying: false }));
       return true;
     }
-    
+
     // Show transition screen
     const nextIndex = (gameState.currentTeamIndex + 1) % teamsCount;
     setGameState(s => ({
@@ -252,20 +313,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
       nextTeamIndex: nextIndex,
       isCardFlipped: false,
     }));
-    
+
     return false;
   }, [settings.teams.length, settings.rounds, gameState.turnsPlayedThisRound, gameState.currentRound, gameState.currentTeamIndex]);
 
   const confirmTransition = useCallback(() => {
     const availableWords = getAvailableWords();
     const teamsCount = settings.teams.length;
-    
+
     setGameState(s => {
       const newTurnsPlayed = s.turnsPlayedThisRound + 1;
       const isRoundComplete = newTurnsPlayed >= teamsCount;
       const newRound = isRoundComplete ? s.currentRound + 1 : s.currentRound;
       const nextWord = getRandomWord(availableWords, s.usedWordIds);
-      
+
       return {
         ...s,
         currentTeamIndex: s.nextTeamIndex ?? s.currentTeamIndex,
@@ -285,43 +346,36 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setGameState(s => ({ ...s, roundScore: 0 }));
   }, []);
 
-  // Word management
-  const addWord = useCallback((word: Omit<Word, 'id'>) => {
-    const newWord: Word = {
-      ...word,
-      id: `custom-${Date.now()}`,
-    };
-    setCustomWords(words => [...words, newWord]);
+  // Word & category management — all real Supabase calls; state is patched
+  // from the response rather than refetching the whole list.
+  const addWord = useCallback(async (word: Omit<Word, 'id'>): Promise<Word> => {
+    const newWord = await insertWord(word);
+    setWords(ws => [...ws, newWord]);
+    return newWord;
   }, []);
 
-  const removeWord = useCallback((id: string) => {
-    if (id.startsWith('custom-')) {
-      setCustomWords(words => words.filter(w => w.id !== id));
-    } else {
-      setDeletedWordIds(ids => new Set([...ids, id]));
-    }
+  const removeWord = useCallback(async (id: string): Promise<void> => {
+    await deleteWordRow(id);
+    setWords(ws => ws.filter(w => w.id !== id));
   }, []);
 
-  const updateWord = useCallback((id: string, updates: Partial<Word>) => {
-    if (id.startsWith('custom-')) {
-      setCustomWords(words =>
-        words.map(w => w.id === id ? { ...w, ...updates } : w)
-      );
-      return;
-    }
-    // Built-in word: soft-delete the original and add an edited copy as a custom word
-    const original = ALL_WORDS.find(w => w.id === id);
-    if (!original) return;
-    setDeletedWordIds(ids => new Set([...ids, id]));
-    setCustomWords(words => [...words, { ...original, ...updates, id: `custom-${Date.now()}` }]);
+  const updateWord = useCallback(async (id: string, updates: Partial<Word>): Promise<void> => {
+    const updated = await updateWordRow(id, updates);
+    setWords(ws => ws.map(w => w.id === id ? updated : w));
+  }, []);
+
+  const addCategory = useCallback(async (name: string, icon: string): Promise<Category> => {
+    const newCategory = await insertCategory(name, icon);
+    setCategories(cs => [...cs, newCategory]);
+    return newCategory;
   }, []);
 
   // Computed values
   const currentTeam = settings.teams[gameState.currentTeamIndex] || null;
   const availableWordsCount = getAvailableWords().length;
   const remainingWordsCount = availableWordsCount - gameState.usedWordIds.size;
-  const isGameComplete = settings.rounds 
-    ? gameState.currentRound > settings.rounds 
+  const isGameComplete = settings.rounds
+    ? gameState.currentRound > settings.rounds
     : remainingWordsCount <= 0;
 
   return (
@@ -347,10 +401,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
         nextTeam,
         confirmTransition,
         resetRound,
-        allWords,
+        allWords: words,
+        categories,
+        visibleCategories,
+        dataLoading,
         addWord,
         removeWord,
         updateWord,
+        addCategory,
         currentTeam,
         availableWordsCount,
         remainingWordsCount,

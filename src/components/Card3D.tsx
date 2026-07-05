@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Word } from '@/types/game';
-import { FALLBACK_CATEGORIES as CATEGORIES } from '@/data/fallbackWords';
+import { Word, Category } from '@/types/game';
 
 interface Card3DProps {
   word: Word | null;
+  categories: Category[];
   isFlipped: boolean;
   onFlip: () => void;
   showIllustration: boolean;
@@ -16,6 +16,7 @@ interface Card3DProps {
 
 export function Card3D({
   word,
+  categories,
   isFlipped,
   onFlip,
   showIllustration,
@@ -188,8 +189,8 @@ export function Card3D({
             className="text-sm font-medium px-3 py-1 rounded-full"
             style={{ backgroundColor: `${teamColor}20`, color: teamColor }}>
 
-                {CATEGORIES.find((c) => c.id === displayWord.category)?.icon}{' '}
-                {CATEGORIES.find((c) => c.id === displayWord.category)?.name}
+                {categories.find((c) => c.id === displayWord.category)?.icon}{' '}
+                {categories.find((c) => c.id === displayWord.category)?.name}
               </span>
             </div>
           }

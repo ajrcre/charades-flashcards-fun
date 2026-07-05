@@ -23,7 +23,8 @@ export default function Game() {
     confirmTransition,
     endGame,
     currentTeam,
-    remainingWordsCount
+    remainingWordsCount,
+    categories
   } = useGame();
   const { playSuccess, playSkip, playTimeUp, playFlip } = useSound();
 
@@ -171,6 +172,7 @@ export default function Game() {
 
         <Card3D
           word={gameState.currentWord}
+          categories={categories}
           isFlipped={gameState.isCardFlipped}
           onFlip={handleFlip}
           showIllustration={showIllustration}
