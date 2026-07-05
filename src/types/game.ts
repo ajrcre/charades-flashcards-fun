@@ -1,14 +1,6 @@
 export type Difficulty = 'kids' | 'children' | 'adults';
 
-export type CategoryId = 
-  | 'animals'
-  | 'professions'
-  | 'sports'
-  | 'food'
-  | 'movies'
-  | 'actions'
-  | 'places'
-  | 'objects';
+export type CategoryId = string;
 
 export interface Category {
   id: CategoryId;

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Word } from '@/types/game';
-import { CATEGORIES } from '@/data/words';
+import { FALLBACK_CATEGORIES as CATEGORIES } from '@/data/fallbackWords';
 
 interface Card3DProps {
   word: Word | null;

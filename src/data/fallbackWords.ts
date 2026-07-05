@@ -1,6 +1,6 @@
 import { Word, Category, CategoryId, Difficulty } from '@/types/game';
 
-export const CATEGORIES: Category[] = [
+export const FALLBACK_CATEGORIES: Category[] = [
   { id: 'animals', name: 'חיות', icon: '🐾' },
   { id: 'professions', name: 'מקצועות', icon: '👷' },
   { id: 'sports', name: 'ספורט', icon: '⚽' },
@@ -302,7 +302,7 @@ const objectsWords: Word[] = [
 ];
 
 // Combine all words
-export const ALL_WORDS: Word[] = [
+export const FALLBACK_WORDS: Word[] = [
   ...animalWords,
   ...professionWords,
   ...sportsWords,
@@ -312,25 +312,3 @@ export const ALL_WORDS: Word[] = [
   ...placesWords,
   ...objectsWords,
 ];
-
-// Get words by filters
-export function getFilteredWords(
-  categories: CategoryId[],
-  difficulty: Difficulty
-): Word[] {
-  return ALL_WORDS.filter(
-    (word) =>
-      categories.includes(word.category) && word.difficulty === difficulty
-  );
-}
-
-// Get random word from available words (excluding used ones)
-export function getRandomWord(
-  availableWords: Word[],
-  usedIds: Set<string>
-): Word | null {
-  const unusedWords = availableWords.filter((w) => !usedIds.has(w.id));
-  if (unusedWords.length === 0) return null;
-  const randomIndex = Math.floor(Math.random() * unusedWords.length);
-  return unusedWords[randomIndex];
-}

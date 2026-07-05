@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Word, CategoryId, Difficulty, DIFFICULTY_LABELS, DIFFICULTY_SHORT_LABELS } from '@/types/game';
-import { CATEGORIES } from '@/data/words';
+import { FALLBACK_CATEGORIES as CATEGORIES } from '@/data/fallbackWords';
 import { Trash2, Plus, Search, X, Filter, Pencil } from 'lucide-react';
 
 interface WordEditorProps {

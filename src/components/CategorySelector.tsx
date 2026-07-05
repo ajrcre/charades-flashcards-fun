@@ -1,5 +1,5 @@
 import { CategoryId } from '@/types/game';
-import { CATEGORIES } from '@/data/words';
+import { FALLBACK_CATEGORIES as CATEGORIES } from '@/data/fallbackWords';
 import { Shuffle } from 'lucide-react';
 
 interface CategorySelectorProps {

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { GameSettings, GameState, Team, Word, CategoryId, Difficulty, TEAM_COLORS } from '@/types/game';
-import { getFilteredWords, getRandomWord, ALL_WORDS, CATEGORIES } from '@/data/words';
+import { getRandomWord } from '@/lib/wordSelection';
+import { FALLBACK_CATEGORIES as CATEGORIES, FALLBACK_WORDS as ALL_WORDS } from '@/data/fallbackWords';
 
 interface GameContextType {
   // Settings
