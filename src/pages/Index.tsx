@@ -31,13 +31,18 @@ export default function Index() {
     updateTeamName,
     startGame,
     allWords,
+    categories,
+    visibleCategories,
     addWord,
     removeWord,
     updateWord,
+    addCategory,
+    dataLoading,
     availableWordsCount
   } = useGame();
 
   const [showWordEditor, setShowWordEditor] = useState(false);
+  const [pendingNewCategoryId, setPendingNewCategoryId] = useState<string | undefined>(undefined);
   const [showWelcome, setShowWelcomeState] = useState(!hasSeenWelcome);
 
   const setShowWelcome = (value: boolean) => {
@@ -54,8 +59,26 @@ export default function Index() {
     navigate('/game');
   };
 
+  const handleCategoryAdded = (categoryId: string) => {
+    setPendingNewCategoryId(categoryId);
+    setShowWordEditor(true);
+  };
+
+  const handleCloseWordEditor = () => {
+    setShowWordEditor(false);
+    setPendingNewCategoryId(undefined);
+  };
+
   if (showWelcome) {
     return <WelcomeScreen onStart={() => setShowWelcome(false)} />;
+  }
+
+  if (dataLoading) {
+    return (
+      <div data-ev-id="ev_loading_words" className="min-h-screen flex items-center justify-center text-gray-400 text-lg">
+        טוען מילים...
+      </div>
+    );
   }
 
   return (
@@ -82,9 +105,18 @@ export default function Index() {
 
 
           <CategorySelector
+            categories={visibleCategories}
             selected={settings.categories}
             onToggle={toggleCategory}
-            onSelectAll={selectAllCategories} />
+            onSelectAll={selectAllCategories}
+            onAddCategory={addCategory}
+            onCategoryAdded={handleCategoryAdded} />
+
+          {!dataLoading && visibleCategories.length === 0 && (
+            <p className="text-center text-gray-400 text-sm -mt-4">
+              אין עדיין קטגוריות עם מילים — הוסיפו קטגוריה למטה כדי להתחיל
+            </p>
+          )}
 
 
           <TimerSelector
@@ -139,10 +171,12 @@ export default function Index() {
       {showWordEditor &&
       <WordEditor
         words={allWords}
+        categories={categories}
+        initialAddCategory={pendingNewCategoryId}
         onAddWord={addWord}
         onRemoveWord={removeWord}
         onUpdateWord={updateWord}
-        onClose={() => setShowWordEditor(false)} />
+        onClose={handleCloseWordEditor} />
 
       }
     </div>);
