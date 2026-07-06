@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# נחש את המילה — Charades Card Game
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A mobile-first charades / word-guessing party game, built as a React + Vite SPA with a full Hebrew (RTL) interface. Split into teams, flip a virtual 3D card, and act out or describe the word before the timer runs out.
 
-Currently, two official plugins are available:
+## How it works
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+1. **Split into teams** — 2 to however many groups you want, each with a name and a live score.
+2. **Pick a difficulty** — little kids (3-6, simple words with emoji illustrations), kids (7-12), or adults (harder/abstract words).
+3. **Pick categories** — Animals, Professions, Sports, Food, Movies & TV, Actions, Places, Objects — or mix them all.
+4. **Configure the round** — timer length (or untimed), cards per turn, and number of rounds.
+5. **Play** — flip the card, act it out or give verbal clues, and the team guesses before time runs out. Mark each card correct or skip; words already shown don't repeat until the deck resets.
+6. **See results** — a winner announcement (or tie) with confetti and the final scoreboard, with options to play again or go back to setup.
 
-## React Compiler
+## Screenshots
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Home | Game setup |
+| --- | --- |
+| ![Home screen](docs/screenshots/01-home.png) | ![Game setup screen](docs/screenshots/02-setup.png) |
 
-## Expanding the ESLint configuration
+| Gameplay | Results |
+| --- | --- |
+| ![Gameplay screen](docs/screenshots/03-gameplay.png) | ![Results screen](docs/screenshots/04-results.png) |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Tech stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- [React](https://react.dev/) + [Vite](https://vite.dev/) (`@vitejs/plugin-react-swc`), TypeScript
+- [react-router](https://reactrouter.com/) for client-side routing (`/`, `/game`, `/results`)
+- [Tailwind CSS v4](https://tailwindcss.com/)
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+Everything runs client-side — word data is static ([`src/data/words.ts`](src/data/words.ts)) and game/team/score state lives in React context. No backend or database is required.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting started
+
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Deploying to Vercel
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+This is a client-side-routed SPA, so Vercel needs a rewrite so that direct links to `/game` or `/results` don't 404 — see [`vercel.json`](vercel.json). No environment variables are needed.
